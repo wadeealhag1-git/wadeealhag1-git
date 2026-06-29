@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (request.auth.token.email == "wadeealhag1@gmail.com");
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUser(data, userId) {
+      return data.uid is string && 
+             data.uid.size() <= 128 && 
+             data.uid == userId &&
+             data.email is string && 
+             data.email.size() <= 256 &&
+             data.score is int &&
+             data.score >= 0 &&
+             data.solvedExercises is list &&
+             data.solvedExercises.size() <= 1000;
+    }
+
+    // users/{userId} matches
+    match /users/{userId} {
+      allow read: if (isOwner(userId) || isAdmin() || userId.startsWith('std_')) && isValidId(userId);
+      allow list: if true;
+      allow create: if (isOwner(userId) || isAdmin() || userId.startsWith('std_')) && isValidId(userId) && isValidUser(request.resource.data, userId);
+      allow update: if (isOwner(userId) || (userId.startsWith('std_') && request.resource.data.uid == userId) || isAdmin()) && isValidId(userId) && isValidUser(request.resource.data, userId);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // config files (like school settings and student entrance passwords)
+    match /config/{configId} {
+      allow read, write: if true;
+    }
+
+    // visitors tracking collections
+    match /visitors/{visitorId} {
+      allow read, write: if true;
+    }
+  }
+}

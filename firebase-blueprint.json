@@ -1,0 +1,39 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account tracking scores and mathematical progress.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The Firebase Authentication UID."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's registered email address."
+        },
+        "score": {
+          "type": "integer",
+          "description": "The accumulated score of the student."
+        },
+        "solvedExercises": {
+          "type": "array",
+          "description": "The array of IDs of the solved exercises."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "score",
+        "solvedExercises"
+      ]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Stores individual user scores and progress."
+    }
+  }
+}
